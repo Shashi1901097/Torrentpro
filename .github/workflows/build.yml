@@ -1,0 +1,28 @@
+name: Build APK
+on:
+  push:
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Find project
+        run: |
+          if [ -f TorrentPlayerPro.zip ]; then unzip -o TorrentPlayerPro.zip; fi
+          FILE=$(find . -name settings.gradle.kts | head -n 1)
+          if [ -z "$FILE" ]; then echo "settings.gradle.kts not found"; ls -R; exit 1; fi
+          echo "DIR=$(dirname "$FILE")" >> "$GITHUB_ENV"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.10.2'
+      - run: gradle -p "$DIR" assembleDebug --stacktrace
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TorrentPlayerPro-apk
+          path: '**/build/outputs/apk/debug/*.apk'
